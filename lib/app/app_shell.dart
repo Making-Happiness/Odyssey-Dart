@@ -39,6 +39,7 @@ class _AppShellState extends State<AppShell>
     with SingleTickerProviderStateMixin {
   final _store = AppStore.instance;
   late int _index = _store.tab.value.clamp(0, 1);
+  late bool _mapVisited = _index == 1;
   bool _dockHidden = false;
   late final _fan = AnimationController(vsync: this, duration: AppMotion.enter);
 
@@ -73,6 +74,7 @@ class _AppShellState extends State<AppShell>
     if (i == _index) return;
     setState(() {
       _index = i;
+      if (i == 1) _mapVisited = true;
       _dockHidden = false;
     });
   }
@@ -122,7 +124,10 @@ class _AppShellState extends State<AppShell>
     final pages = IndexedStack(
       index: _index,
       children: [
-        for (final (i, page) in const [HomeScreen(), MapScreen()].indexed)
+        for (final (i, page) in [
+          const HomeScreen(),
+          _mapVisited ? MapScreen(active: _index == 1) : const SizedBox.shrink(),
+        ].indexed)
           TickerMode(
             enabled: i == _index,
             child: RepaintBoundary(child: page),

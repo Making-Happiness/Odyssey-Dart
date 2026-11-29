@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:odyssey_map/odyssey_map.dart';
 
 import '../../data/app_store.dart';
 import '../../data/models.dart';
@@ -16,7 +17,9 @@ import '../stories/story_editor.dart';
 /// Stories pinned where they happened, and plans drawn as routes. Pick one
 /// on the map or in the cards below; open it to read it in full.
 class MapScreen extends StatefulWidget {
-  const MapScreen({super.key});
+  const MapScreen({super.key, this.active = true});
+
+  final bool active;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -30,6 +33,7 @@ class _MapScreenState extends State<MapScreen> {
   final _cards = PageController(viewportFraction: 0.86);
   int _mode = 0; // 0 stories, 1 plans
   int _index = 0;
+  bool _mapReady = false;
 
   @override
   void initState() {
@@ -45,6 +49,17 @@ class _MapScreenState extends State<MapScreen> {
     super.dispose();
   }
 
+  @override
+  void didUpdateWidget(covariant MapScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.active) _mapReady = false;
+  }
+
+  void _onMapReady() {
+    _mapReady = true;
+    _focusRequested();
+  }
+
   List<Story> get _stories => _store.publishedStories;
 
   /// Posted plans, and your own plans with at least one stop.
@@ -56,6 +71,7 @@ class _MapScreenState extends State<MapScreen> {
   int get _count => _mode == 0 ? _stories.length : _plans.length;
 
   void _focusRequested() {
+    if (!widget.active || !_mapReady) return;
     final id = _store.mapFocus.value;
     if (id == null) return;
     _store.mapFocus.value = null;
@@ -88,6 +104,7 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   void _show(int i) {
+    if (!_mapReady) return;
     if (_mode == 0) {
       _map.move(_stories[i].point, 7);
     } else {
@@ -131,22 +148,15 @@ class _MapScreenState extends State<MapScreen> {
         final cardBottom = navClearance(context) - 12;
         return Stack(
           children: [
-            FlutterMap(
+            OdysseyMapScreen(
               mapController: _map,
-              options: MapOptions(
-                initialCameraFit: CameraFit.bounds(
-                  bounds: seaRegion,
-                  padding: _fitPadding,
-                ),
-                minZoom: 3,
-                maxZoom: 17,
-                backgroundColor: mapWater,
-                interactionOptions: const InteractionOptions(
-                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                ),
-              ),
-              children: [
-                const PosterTiles(),
+              active: widget.active,
+              onMapReady: _onMapReady,
+              theme: Theme.of(context),
+              showZoomControls: false,
+              controlsTop: top + 76,
+              attributionBottom: cardBottom + 104,
+              layers: [
                 if (selectedPlan != null)
                   PolylineLayer(
                     polylines: [
@@ -264,16 +274,11 @@ class _MapScreenState extends State<MapScreen> {
                   MapZoomControls(
                     map: _map,
                     onFit: () => _map.fitCamera(
-                      CameraFit.bounds(bounds: seaRegion, padding: _fitPadding),
+                      CameraFit.insideBounds(bounds: odysseySeaBounds),
                     ),
                   ),
                 ],
               ),
-            ),
-            Positioned(
-              left: 16,
-              bottom: cardBottom + 96 + 8,
-              child: const MapCredit(),
             ),
             Positioned(
               left: 0,

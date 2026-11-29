@@ -502,6 +502,9 @@ class _RouteMapState extends State<_RouteMap> {
                   initialCameraFit: _fit(points),
                   initialCenter: points.first,
                   initialZoom: 10,
+                  minZoom: 3,
+                  maxZoom: localMapMaxZoom,
+                  cameraConstraint: localMapCameraConstraint,
                   backgroundColor: mapWater,
                   interactionOptions: const InteractionOptions(
                     flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag,

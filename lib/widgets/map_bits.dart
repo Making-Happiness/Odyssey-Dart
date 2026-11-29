@@ -1,44 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path;
+import 'package:odyssey_map/odyssey_map.dart';
 
 import '../theme/odyssey_theme.dart';
 
 /// Southeast Asia, for fitting the whole region on screen.
-final seaRegion = LatLngBounds(
-  const LatLng(-10.5, 94.0),
-  const LatLng(24.5, 125.0),
-);
+final seaRegion = LatLngBounds(const LatLng(-11, 92), const LatLng(29, 141));
 
-/// Quiet, already-styled map tiles (CARTO's Positron by day, Dark Matter
-/// by night, both drawn from OpenStreetMap) so lime pins stand out. They
-/// need no colour filter, which keeps panning and zooming smooth; sharp
-/// tiles load on high-density screens. For heavy public use, CARTO asks
-/// for an account.
+/// Shared coverage limits for every map backed by the downloaded SEA pack.
+const localMapCameraConstraint = SeaCameraConstraint();
+const localMapMaxZoom = 16.0;
+
+/// The same bundled SEA vector basemap used by the main Map tab.
 class PosterTiles extends StatelessWidget {
   const PosterTiles({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return TileLayer(
-      urlTemplate: AppColors.isDark
-          ? 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-          : 'https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-      retinaMode: RetinaMode.isHighDensity(context),
-      userAgentPackageName: 'com.kayeen.odyssey',
-      maxNativeZoom: 19,
-      // Maps can be built while hidden in a tab; faded-in tiles that load
-      // then never finish fading, so show them as soon as they arrive.
-      tileDisplay: const TileDisplay.instantaneous(),
-    );
+    return odysseyLocalTiles();
   }
 }
 
 /// The map's background before tiles load: close to the tiles' land.
 Color get mapWater =>
-    AppColors.isDark ? const Color(0xFF1B1C1A) : const Color(0xFFEDEFEA);
+    AppColors.isDark ? const Color(0xFF14242B) : const Color(0xFFC7DFE3);
 
-/// The attribution OpenStreetMap and CARTO ask for.
+/// Attribution for the bundled data sources.
 class MapCredit extends StatelessWidget {
   const MapCredit({super.key});
 
@@ -51,7 +39,7 @@ class MapCredit extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
-        '© OpenStreetMap contributors © CARTO',
+        '© OpenStreetMap contributors · Protomaps · GeoNames',
         style: OdysseyType.sans(11, color: AppColors.body),
       ),
     );
@@ -127,11 +115,11 @@ class MapZoomControls extends StatelessWidget {
       children: [
         button(Icons.add, 'Zoom in', () {
           final c = map.camera;
-          map.move(c.center, (c.zoom + 1).clamp(3, 17));
+          map.move(c.center, (c.zoom + 1).clamp(3, localMapMaxZoom));
         }),
         button(Icons.remove, 'Zoom out', () {
           final c = map.camera;
-          map.move(c.center, (c.zoom - 1).clamp(3, 17));
+          map.move(c.center, (c.zoom - 1).clamp(3, localMapMaxZoom));
         }),
         button(Icons.center_focus_strong_outlined, 'Show everything', onFit),
       ],

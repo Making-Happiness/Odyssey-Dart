@@ -126,12 +126,15 @@ class _PinPlaceScreenState extends State<_PinPlaceScreen> {
                     initialCenter: start ?? const LatLng(16, 106),
                     initialZoom: start != null ? 10 : 4.6,
                     minZoom: 3,
-                    maxZoom: 17,
+                    maxZoom: localMapMaxZoom,
+                    cameraConstraint: localMapCameraConstraint,
                     backgroundColor: mapWater,
                     interactionOptions: const InteractionOptions(
                       flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                     ),
-                    onTap: (_, point) => _drop(point),
+                    onTap: (_, point) {
+                      if (seaRegion.contains(point)) _drop(point);
+                    },
                   ),
                   children: [
                     const PosterTiles(),
@@ -228,9 +231,9 @@ class _PinPlaceScreenState extends State<_PinPlaceScreen> {
                         ? 'Drop a pin to continue'
                         : 'Name the place to continue',
                     onPressed: _ready
-                        ? () =>
-                              Navigator.of(context)
-                                  .pop(PinnedPlace(_point!, _name.text.trim()))
+                        ? () => Navigator.of(
+                            context,
+                          ).pop(PinnedPlace(_point!, _name.text.trim()))
                         : null,
                   ),
                 ],

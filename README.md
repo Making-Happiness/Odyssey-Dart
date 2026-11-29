@@ -34,9 +34,14 @@ quiet attention of a well-kept field journal.
 
 ## Try It
 
-This is a Flutter app. With Flutter installed, run it on a connected device or emulator from
-the project directory:
+Use Flutter 3.44.0 / Dart 3.12.0 or later. From the project directory:
 
-```bash
-flutter run
+```powershell
+flutter pub get
+flutter run -d chrome
 ```
+
+For a connected device or emulator, use `flutter run` instead.
+
+The dependency lockfile is checked in to keep package versions reproducible.
+The app uses `cached_network_image` 3.4.1 so dependencies resolve on Dart 3.12.
