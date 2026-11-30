@@ -4,6 +4,20 @@ Offline Southeast Asia vector basemap, place search and device-local pins.
 Requires Flutter 3.44 / Dart 3.12 or newer. Integrated into the existing Map
 navbar page, route previews and place picker. No MapTiler key is required.
 
+Use **Explore places** on the Map page to enable the local travel catalog, select
+a category, zoom into clusters and open source details or save a pin. The atlas
+adds 755 KB; combined geographic assets are about 369 MB. See
+[MILESTONE_1.md](MILESTONE_1.md) for coverage, styling changes and the isolated
+keyless routing experiment. The current local walking pilot and redesigned UI
+are described in [MILESTONE_2.md](MILESTONE_2.md). Use **Directions → Try sample
+walk** on the Map page. Routing coverage is Intramuros only; full navigation is
+not implemented. The **Drive** selector now uses a separate local car-road graph,
+with one-way streets and forbidden turns, within the same Intramuros pilot area.
+Use **Directions → Drive → Try sample drive**. See [MILESTONE_3.md](MILESTONE_3.md).
+Full-country driving packs are not installed; the country basemap is not a
+driving graph. [LOCAL_DATA_POLICY.md](LOCAL_DATA_POLICY.md) prohibits external
+map/routing API calls, including automatic builder fallbacks.
+
 Browser tile loading inflates embedded gzip streams before the web renderer
 receives them. Native platforms keep off-thread inflation. A corrupt tile raises
 the map's error/Retry state; the pack badge describes installed coverage only.
@@ -43,8 +57,9 @@ offline installer. Account/feed features elsewhere in Odyssey still use Supabase
 - Country geometry derived from the supplied KML; the original KML is preserved.
 - Protomaps/OpenStreetMap snapshot `20261129`, schema 4.15.2; GeoNames country
   extracts collected for this pack. The data is a snapshot, not a live service.
-- Coastlines, water, borders, major roads and settlement labels. No satellite,
-  buildings, local-street detail, hillshading or 3D terrain is displayed.
+- Coastlines, water, borders, available roads/paths, railway/ferry links, green
+  spaces and settlement labels. Individual building detail, hillshading,
+  satellite imagery and 3D terrain are not displayed.
 
 Search coverage is independent of map detail: settlements and selected natural/
 cultural features are searchable even when their names are not drawn. It is not
@@ -89,8 +104,10 @@ flutter build web --no-pub --no-wasm-dry-run --no-web-resources-cdn
 
 The builder enforces a 500,000,000-byte runtime-data budget including fonts.
 See `assets/offline/CREDITS.txt` and `vendor/ODYSSEY_CHANGES.md` for sources,
-licenses and the limited renderer modifications. Offline routing and GPS location
-are outside this lightweight map change.
+licenses and the limited renderer modifications. Local walking and car routing
+are limited to the Intramuros pilot; GPS location and full navigation are not implemented.
+Builders require existing local source snapshots and never download replacements;
+see `LOCAL_DATA_POLICY.md`.
 
 ## Chrome regression tests
 
@@ -105,12 +122,13 @@ Run the browser tests in another terminal:
 ```powershell
 $env:PUB_CACHE = "$PWD\.pub-cache"
 Push-Location Maps
-flutter test --no-pub --platform chrome --reporter expanded test/browser_tile_test.dart test/browser_error_test.dart
+flutter test --no-pub --platform chrome --reporter expanded test/browser_tile_test.dart test/browser_error_test.dart test/browser_directions_test.dart
 Pop-Location
 ```
 
 These tests decode real tiles for all 11 countries, check actual land pixels at
-the SEA overview and each country viewport, and exercise damaged-gzip Retry.
+the SEA overview and each country viewport, exercise damaged-gzip Retry, and
+calculate the real local walking/car samples with coverage-error handling.
 They fetch only bundled public assets from localhost, not a map API.
 
 On this device Flutter's test server returns 404 for its CanvasKit files, stalling

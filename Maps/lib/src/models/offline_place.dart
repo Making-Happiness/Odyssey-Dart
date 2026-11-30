@@ -30,20 +30,27 @@ class OfflinePlace {
   final List<String> aliases;
 
   String get countryName => countryNames[country] ?? country;
-  String get category => kind.startsWith('PPL')
-      ? 'Settlement'
-      : switch (kind) {
-          'ADM1' || 'PCLI' => 'Region',
-          'AIRP' => 'Airport',
-          'BCH' => 'Beach',
-          'ISL' || 'ISLS' => 'Island',
-          'MT' || 'MTS' || 'PK' || 'PKS' || 'VLC' => 'Mountain',
-          'LK' || 'STM' || 'WTRF' => 'Water',
-          'PRK' || 'NPK' => 'Park',
-          _ => 'Place',
-        };
+  String get category => categoryForKind(kind);
 }
 
+String categoryForKind(String kind) => kind.startsWith('PPL')
+    ? 'Settlement'
+    : switch (kind) {
+        'ADM1' || 'PCLI' => 'Region',
+        'AIRP' => 'Airport',
+        'MUS' => 'Museum',
+        'TMPL' => 'Temple',
+        'HSP' => 'Hospital',
+        'CMP' => 'Campsite',
+        'MKT' => 'Market',
+        'RSTN' => 'Railway station',
+        'BCH' => 'Beach',
+        'ISL' || 'ISLS' => 'Island',
+        'MT' || 'MTS' || 'PK' || 'PKS' || 'VLC' => 'Mountain',
+        'LK' || 'STM' || 'WTRF' => 'Water',
+        'PRK' || 'NPK' => 'Park',
+        _ => 'Place',
+      };
 const countryNames = {
   'BN': 'Brunei',
   'KH': 'Cambodia',

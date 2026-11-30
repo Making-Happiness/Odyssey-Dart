@@ -2,30 +2,40 @@ import 'package:flutter/foundation.dart';
 import '../models/offline_place.dart';
 import 'offline_assets.dart';
 import 'search_normalization.dart';
+import 'travel_search.dart';
 
 class OfflinePlaceIndex {
   OfflinePlaceIndex(this.assets);
   final OfflineAssets assets;
+  late final _travel = TravelSearch(assets);
   final _shards = <String, List<List<Object?>>>{};
   final _pending = <String, Future<List<List<Object?>>>>{};
   Future<void> _queue = Future.value();
   int _ticket = 0;
   int _cacheEpoch = 0;
 
-  Future<List<OfflinePlace>> search(String text) {
+  Future<List<OfflinePlace>> search(
+    String text, {
+    String? country,
+    String? category,
+  }) {
     final ticket = ++_ticket;
     final query = normalizePlaceName(text);
     if (query.runes.length < 2 || query.isEmpty) return Future.value([]);
     final name = assets.manifest.searchShards[searchPrefix(query)];
-    if (name == null) return Future.value([]);
     final operation = _queue.then<List<OfflinePlace>>((_) async {
       if (ticket != _ticket) return [];
-      final rows = await _read(name);
+      final rows = name == null ? <List<Object?>>[] : await _read(name);
+      if (ticket != _ticket) return [];
+      final extra = await _travel.rows();
+      final ids = rows.map((r) => r[0]).toSet();
       if (ticket != _ticket) return [];
       return compute(_findPlaces, (
         query,
-        rows,
+        [...rows, ...extra.where((r) => !ids.contains(r[0]))],
         assets.manifest.searchFormat >= 2,
+        country,
+        category,
       ));
     });
     _queue = operation.then<void>((_) {}, onError: (Object _, StackTrace _) {});
@@ -64,11 +74,14 @@ class OfflinePlaceIndex {
     cancel();
     _cacheEpoch++;
     _shards.clear();
+    _travel.release();
   }
 }
 
-List<OfflinePlace> _findPlaces((String, List<List<Object?>>, bool) input) {
-  final (query, rows, normalized) = input;
+List<OfflinePlace> _findPlaces(
+  (String, List<List<Object?>>, bool, String?, String?) input,
+) {
+  final (query, rows, normalized, country, category) = input;
   final terms = query.split(' ');
   final matches = <(int, List<Object?>)>[];
   int compare((int, List<Object?>) a, (int, List<Object?>) b) {
@@ -81,6 +94,10 @@ List<OfflinePlace> _findPlaces((String, List<List<Object?>>, bool) input) {
   }
 
   for (final row in rows) {
+    if (country != null && row[4] != country) continue;
+    if (category != null && categoryForKind(row[5] as String) != category) {
+      continue;
+    }
     final values = (row[7] as List<Object?>).cast<String>();
     final aliases = normalized
         ? values

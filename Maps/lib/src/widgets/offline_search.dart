@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../models/offline_place.dart';
 import '../services/offline_place_index.dart';
 import 'search_results.dart';
+import 'search_filters.dart';
+import 'place_search_field.dart';
 
 class OfflineSearch extends StatefulWidget {
   const OfflineSearch({
@@ -28,6 +30,7 @@ class _OfflineSearchState extends State<OfflineSearch> {
   bool _showResults = false;
   String? _message;
   List<OfflinePlace> _results = [];
+  String? _country, _category;
 
   @override
   void dispose() {
@@ -51,7 +54,11 @@ class _OfflineSearchState extends State<OfflineSearch> {
     if (!_busy) return;
     _debounce = Timer(const Duration(milliseconds: 250), () async {
       try {
-        final results = await widget.index.search(query);
+        final results = await widget.index.search(
+          query,
+          country: _country,
+          category: _category,
+        );
         if (!mounted || request != _request) return;
         setState(() {
           _results = results;
@@ -86,45 +93,32 @@ class _OfflineSearchState extends State<OfflineSearch> {
       Row(
         children: [
           Expanded(
-            child: Material(
-              elevation: 2,
-              borderRadius: BorderRadius.circular(24),
-              child: TextField(
-                controller: _text,
-                onChanged: _changed,
-                textInputAction: TextInputAction.search,
-                onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                decoration: InputDecoration(
-                  hintText: 'Search offline',
-                  prefixIcon: const Icon(Icons.search, size: 20),
-                  suffixIcon: _busy
-                      ? const Padding(
-                          padding: EdgeInsets.all(14),
-                          child: SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        )
-                      : _text.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Clear search',
-                          onPressed: _clear,
-                          icon: const Icon(Icons.close, size: 18),
-                        ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
-                  ),
-                ),
-              ),
+            child: PlaceSearchField(
+              controller: _text,
+              onChanged: _changed,
+              onClear: _clear,
+              busy: _busy,
+              hint: _country == null && _category == null
+                  ? 'Search cities and places'
+                  : 'Search ${_category ?? 'places'} · ${countryNames[_country] ?? 'all countries'}',
             ),
           ),
           const SizedBox(width: 6),
+          SearchFilters(
+            country: _country,
+            category: _category,
+            onChanged: (value) {
+              if (value == 'clear') {
+                _country = null;
+                _category = null;
+              } else if (value.startsWith('country:')) {
+                _country = value.substring(8);
+              } else {
+                _category = value.substring(9);
+              }
+              _changed(_text.text);
+            },
+          ),
           IconButton.filledTonal(
             tooltip: 'Saved pins (${widget.pinCount})',
             onPressed: () {

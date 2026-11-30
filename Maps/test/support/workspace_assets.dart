@@ -11,7 +11,9 @@ class WorkspaceAssets extends CachingAssetBundle {
   Future<ByteData> load(String key) async {
     reads.add(key);
     final path = key.replaceFirst('packages/odyssey_map/', '');
-    if (!path.startsWith('assets/offline/') || path.contains('..')) {
+    if ((!path.startsWith('assets/offline/') &&
+            !path.startsWith('assets/atlas/')) ||
+        path.contains('..')) {
       throw StateError('Unexpected asset path');
     }
     final bytes = await File('$root/$path').readAsBytes();

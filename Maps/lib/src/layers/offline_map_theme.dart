@@ -1,4 +1,5 @@
 import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart' as vt;
+import 'detail_map_layers.dart';
 
 List<String> offlineFontFamilies(bool packaged) => [
   for (final name in ['Sans', 'Thai', 'Lao', 'Khmer', 'Myanmar'])
@@ -28,6 +29,7 @@ vt.Theme offlineVectorTheme({required bool dark, required bool packaged}) {
       },
       fill('land', 'earth', land),
       fill('parks', 'landcover', dark ? '#263323' : '#e0ead3'),
+      ...detailAreaLayers(dark),
       fill('water', 'water', water),
       {
         'id': 'rivers',
@@ -69,6 +71,7 @@ vt.Theme offlineVectorTheme({required bool dark, required bool packaged}) {
           ],
         },
       },
+      ...detailTransportLayers(dark, offlineFontFamilies(packaged)),
       {
         'id': 'places',
         'type': 'symbol',
@@ -81,7 +84,15 @@ vt.Theme offlineVectorTheme({required bool dark, required bool packaged}) {
             ['get', 'name'],
           ],
           'text-font': offlineFontFamilies(packaged),
-          'text-size': 12,
+          'text-size': [
+            'match',
+            ['get', 'kind'],
+            'country',
+            18,
+            'region',
+            14,
+            12,
+          ],
           'text-max-width': 10,
           'text-padding': 8,
         },

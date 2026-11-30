@@ -1,4 +1,5 @@
 library;
+export 'src/widgets/local_place_picker.dart' show searchOdysseyPlace;
 
 export 'src/layers/local_map_tiles.dart' show odysseyLocalTiles;
 export 'src/models/map_pin.dart';

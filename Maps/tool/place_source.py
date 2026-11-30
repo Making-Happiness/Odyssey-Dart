@@ -3,7 +3,6 @@ import concurrent.futures
 import io
 import json
 import unicodedata
-import urllib.request
 import zipfile
 from collections import defaultdict
 from pathlib import Path
@@ -21,13 +20,10 @@ def normalize(value):
     return ' '.join(''.join(c if c.isalnum() else ' ' for c in value).split())
 
 
-def download_country(root: Path, code):
+def read_country(root: Path, code):
     destination = root / f'.data/{code}.zip'
     if not destination.exists():
-        print(f'Downloading GeoNames {code}', flush=True)
-        with urllib.request.urlopen(
-                f'https://download.geonames.org/export/dump/{code}.zip', timeout=90) as response:
-            destination.write_bytes(response.read())
+        raise FileNotFoundError(f'Local GeoNames input missing: {destination}. No network fallback is permitted.')
     with zipfile.ZipFile(destination) as archive:
         text = io.TextIOWrapper(archive.open(f'{code}.txt'), encoding='utf8')
         rows = []
@@ -56,7 +52,7 @@ def build_places(root: Path):
     shards = defaultdict(list)
     counts = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
-        results = executor.map(lambda code: download_country(root, code), COUNTRIES)
+        results = executor.map(lambda code: read_country(root, code), COUNTRIES)
         for code, rows in results:
             counts[code] = len(rows)
             for row in rows:

@@ -1,10 +1,7 @@
 """Reproducible local SEA pack. Run from Odyssey with build-only dependencies."""
 import argparse
-import hashlib
 import json
-import subprocess
 import sys
-import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -40,22 +37,19 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--zoom', type=int, default=11)
     args = parser.parse_args()
+    metadata = ROOT / '.data/builds.json'
+    source = ROOT / f'.data/sea_z{args.zoom}.pmtiles'
+    required = [metadata, source] + [ROOT / f'.data/{c}.zip' for c in
+        ['BN','KH','ID','LA','MY','MM','PH','SG','TH','TL','VN']]
+    for path in required:
+        if not path.is_file():
+            raise FileNotFoundError(f'Local build input missing: {path}. Network fallback is disabled.')
     output = ROOT / 'assets/offline'
     output.mkdir(parents=True, exist_ok=True)
     region = prepare_boundaries(ROOT)
-    metadata = ROOT / '.data/builds.json'
-    if metadata.exists():
-        builds = json.loads(metadata.read_text(encoding='utf8'))
-    else:
-        with urllib.request.urlopen('https://build-metadata.protomaps.dev/builds.json', timeout=30) as response:
-            builds = json.load(response)
+    builds = json.loads(metadata.read_text(encoding='utf8'))
     build = max(builds, key=lambda b: b['key'])
     url = 'https://build.protomaps.com/' + build['key']
-    source = ROOT / f'.data/sea_z{args.zoom}.pmtiles'
-    if not source.exists():
-        subprocess.run([str(ROOT / '.tools/pmtiles/pmtiles.exe'), 'extract', url,
-                        str(source), '--region=' + str(ROOT / '.data/sea.geojson'),
-                        f'--maxzoom={args.zoom}', '--download-threads=4'], check=True)
     chunks, tiles = tile_chunks(source, output)
     counts, search = build_places(ROOT)
     (output / 'boundaries.json').write_text(json.dumps(region, separators=(',', ':')),

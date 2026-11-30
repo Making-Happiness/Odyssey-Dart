@@ -9,6 +9,7 @@ import '../services/pin_repository.dart';
 import '../services/sea_camera_constraint.dart';
 import '../widgets/map_pin_actions.dart';
 import '../widgets/offline_map_surface.dart';
+import '../services/route_planner.dart';
 
 /// Local SEA basemap, offline place search and device-local saved pins.
 class OdysseyMapScreen extends StatefulWidget {
@@ -24,6 +25,7 @@ class OdysseyMapScreen extends StatefulWidget {
     this.onMapReady,
     this.assetBundle,
     this.pinRepository,
+    this.onDirectionsChanged,
   });
   final bool active;
   final ThemeData? theme;
@@ -35,6 +37,7 @@ class OdysseyMapScreen extends StatefulWidget {
   final VoidCallback? onMapReady;
   final AssetBundle? assetBundle;
   final PinRepository? pinRepository;
+  final ValueChanged<bool>? onDirectionsChanged;
   @override
   State<OdysseyMapScreen> createState() => _OdysseyMapScreenState();
 }
@@ -54,12 +57,20 @@ class _OdysseyMapScreenState extends State<OdysseyMapScreen> {
     },
   );
   MapPin? _candidate;
+  late final _planner=RoutePlanner(()=>_data.assets!,_controller);
+  bool _directionsOpened=false;
+  void _routingChanged() {
+    if(_directionsOpened==_planner.opened) return;
+    _directionsOpened=_planner.opened;
+    widget.onDirectionsChanged?.call(_directionsOpened);
+  }
   var _center = const LatLng(9, 116.5);
   double _zoom = 4.5;
 
   @override
   void initState() {
     super.initState();
+    _planner.addListener(_routingChanged);
     _data.addListener(_changed);
     if (widget.active) _data.load();
   }
@@ -83,6 +94,8 @@ class _OdysseyMapScreenState extends State<OdysseyMapScreen> {
   void dispose() {
     _data.removeListener(_changed);
     _data.dispose();
+    _planner.removeListener(_routingChanged);
+    _planner.dispose();
     if (widget.mapController == null) _controller.dispose();
     super.dispose();
   }
@@ -114,6 +127,7 @@ class _OdysseyMapScreenState extends State<OdysseyMapScreen> {
     }
     return OfflineMapSurface(
       controller: _controller,
+      planner: _planner,
       data: _data,
       actions: _actions,
       layers: widget.layers,
@@ -142,6 +156,7 @@ class _OdysseyMapScreenState extends State<OdysseyMapScreen> {
           _zoom = camera.zoom;
         },
         onTap: (_, point) {
+          if(_planner.consumeTap(point)) return;
           if (odysseySeaBounds.contains(point)) {
             FocusScope.of(context).unfocus();
             _actions.edit(context, point);

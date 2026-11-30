@@ -8,11 +8,20 @@ import 'map_pin_actions.dart';
 import 'map_pin_layer.dart';
 import 'offline_feedback.dart';
 import 'offline_search.dart';
+import '../layers/travel_places_layer.dart';
+import 'travel_places_controls.dart';
+import 'travel_place_details.dart';
+import '../services/route_planner.dart';
+import '../models/walking_route.dart';
+import '../layers/planned_route_layer.dart';
+import 'route_overlays.dart';
+export 'offline_pack_state.dart';
 
 class OfflineMapSurface extends StatelessWidget {
   const OfflineMapSurface({
     super.key,
     required this.controller,
+    required this.planner,
     required this.options,
     required this.data,
     required this.actions,
@@ -23,6 +32,7 @@ class OfflineMapSurface extends StatelessWidget {
     this.candidate,
   });
   final MapController controller;
+  final RoutePlanner planner;
   final MapOptions options;
   final OfflineMapData data;
   final MapPinActions actions;
@@ -33,94 +43,101 @@ class OfflineMapSurface extends StatelessWidget {
   final MapPin? candidate;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      FlutterMap(
-        mapController: controller,
-        options: options,
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: planner,
+    builder: (context, _) => TravelPlacesScope(
+      assets: data.assets!,
+      builder: (context, atlas) => Stack(
         children: [
-          OfflineTileLayer(key: ObjectKey(data.source), source: data.source!),
-          ...layers,
-          MapPinLayer(
-            pins: data.pins,
-            candidate: candidate,
-            onTap: (pin) => actions.edit(context, pin.point, existing: pin),
+          FlutterMap(
+            mapController: controller,
+            options: options,
+            children: [
+              OfflineTileLayer(
+                key: ObjectKey(data.source),
+                source: data.source!,
+              ),
+              TravelPlacesLayer(
+                atlas: atlas,
+                controller: controller,
+                onSelected: (item) async {
+                  final save = await showTravelPlace(context, item);
+                  if (save == TravelPlaceAction.save && context.mounted) {
+                    actions.selectPlace(context, item.place);
+                  } else if (save != null && context.mounted) {
+                    planner.setEndpoint(
+                      save == TravelPlaceAction.from,
+                      RouteEndpoint(item.place.name, item.place.point),
+                    );
+                  }
+                },
+              ),
+              ...layers,
+              PlannedRouteLayer(planner: planner),
+              MapPinLayer(
+                pins: data.pins,
+                candidate: candidate,
+                onTap: (pin) => actions.edit(context, pin.point, existing: pin),
+              ),
+            ],
+          ),
+          Positioned(
+            top: controlsTop + 64,
+            left: 16,
+            right: 80,
+            child: TravelPlacesControls(
+              atlas: atlas,
+              onDirections: planner.open,
+            ),
+          ),
+          Positioned(
+            top: controlsTop,
+            left: 16,
+            right: 80,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: SizedBox(
+                width: 620,
+                child: OfflineSearch(
+                  key: ObjectKey(data.places),
+                  index: data.places!,
+                  pinCount: data.pins.length,
+                  onSelected: (place) => actions.selectPlace(context, place),
+                  onSavedPins: () => actions.saved(context),
+                ),
+              ),
+            ),
+          ),
+          ...routeOverlays(context, planner, data, controlsTop),
+          if (showZoomControls)
+            Positioned(
+              top: controlsTop + 64,
+              right: 16,
+              child: MapZoomButtons(controller: controller),
+            ),
+          if (!planner.opened)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: attributionBottom + 36,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: OfflineFeedback(
+                  source: data.source!,
+                  onRetry: data.load,
+                ),
+              ),
+            ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: planner.opened ? 90 : attributionBottom,
+            child: const Align(
+              alignment: Alignment.centerLeft,
+              child: MapAttribution(),
+            ),
           ),
         ],
-      ),
-      Positioned(
-        top: controlsTop,
-        left: 16,
-        right: 80,
-        child: OfflineSearch(
-          key: ObjectKey(data.places),
-          index: data.places!,
-          pinCount: data.pins.length,
-          onSelected: (place) => actions.selectPlace(context, place),
-          onSavedPins: () => actions.saved(context),
-        ),
-      ),
-      if (showZoomControls)
-        Positioned(
-          top: controlsTop + 64,
-          right: 16,
-          child: MapZoomButtons(controller: controller),
-        ),
-      Positioned(
-        left: 16,
-        right: 16,
-        bottom: attributionBottom + 36,
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: OfflineFeedback(source: data.source!, onRetry: data.load),
-        ),
-      ),
-      Positioned(
-        left: 16,
-        right: 16,
-        bottom: attributionBottom,
-        child: const Align(
-          alignment: Alignment.centerLeft,
-          child: MapAttribution(),
-        ),
-      ),
-    ],
-  );
-}
-
-class OfflinePackState extends StatelessWidget {
-  const OfflinePackState({
-    super.key,
-    required this.loading,
-    required this.onRetry,
-    this.problem,
-  });
-  final bool loading;
-  final String? problem;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: Theme.of(context).colorScheme.surface,
-    child: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (loading)
-              const CircularProgressIndicator()
-            else
-              const Icon(Icons.map_outlined, size: 48),
-            const SizedBox(height: 16),
-            Text(
-              problem ?? 'Opening offline map…',
-              textAlign: TextAlign.center,
-            ),
-            if (!loading)
-              TextButton(onPressed: onRetry, child: const Text('Retry')),
-          ],
-        ),
       ),
     ),
   );

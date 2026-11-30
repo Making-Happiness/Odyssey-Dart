@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path;
+import 'package:odyssey_map/odyssey_map.dart';
 
 import '../../theme/odyssey_theme.dart';
 import '../../widgets/kit.dart';
@@ -177,14 +178,31 @@ class _PinPlaceScreenState extends State<_PinPlaceScreen> {
                   left: 16,
                   right: 76,
                   top: 12,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    child: _Hint(
-                      key: ValueKey(_point == null),
-                      text: _point == null
-                          ? 'Tap the map where it happened. Pinch to zoom in.'
-                          : 'Pinned. Tap somewhere else to move it.',
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FilledButton.tonalIcon(
+                        onPressed: () async {
+                          final place = await searchOdysseyPlace(context);
+                          if (place == null || !mounted) return;
+                          _name.text = place.name;
+                          _drop(place.point);
+                          _map.move(place.point, 12);
+                        },
+                        icon: const Icon(Icons.search),
+                        label: const Text('Search locations'),
+                      ),
+                      const SizedBox(height: 8),
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        child: _Hint(
+                          key: ValueKey(_point == null),
+                          text: _point == null
+                              ? 'Tap the map where it happened. Pinch to zoom in.'
+                              : 'Pinned. Tap somewhere else to move it.',
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 Positioned(

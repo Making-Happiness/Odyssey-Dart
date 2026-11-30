@@ -1,6 +1,24 @@
 # Applied local-map integration
 
-No manual integration is needed. Root `pubspec.yaml` has the path dependency:
+No manual integration is needed.
+
+The first keyless detail milestone is applied through the existing package:
+shared basemap styling plus an on-demand, filtered travel atlas on the Map page.
+See `MILESTONE_1.md` for data sizes, provenance and routing feasibility limits.
+
+`MILESTONE_2.md` documents the implemented local walking pilot, new place/search
+UI and the stricter local-data policy. The parent Map page uses
+`onDirectionsChanged` to hide cards while routing is open. The shared story/trip
+place picker calls the package's `searchOdysseyPlace` function. These are the only
+new outside-package changes for this milestone.
+
+`MILESTONE_3.md` adds a Drive/Walk selector and a separate local car graph in
+the same Map page. One-way/access rules and forbidden turns are applied within
+the Intramuros pilot only. All 11-country driving graphs are not installed.
+The separately requested password visibility fix is in `lib/auth/auth_widgets.dart`;
+Supabase configuration is preserved. No manual integration is required.
+
+Root `pubspec.yaml` has the path dependency:
 
 ```yaml
 odyssey_map:
@@ -49,8 +67,9 @@ basemap fallback:
 
 The shared place picker and route previews also use `SeaCameraConstraint`, zoom
 3–16 and bundled attribution. The picker rejects taps outside SEA coverage.
-The picker retains its existing manual pin/name flow; catalog search and saved
-pins are available on the Map navbar page. Future embedded maps should use the
+The picker retains its existing manual pin/name flow and now offers local catalog
+search with country/type filters. Saved pins are available on the Map navbar page.
+Future embedded maps should use the
 shared `PosterTiles` adapter and camera limits in `lib/widgets/map_bits.dart`.
 
 ## API / local data
@@ -63,7 +82,8 @@ There is no map API-key requirement or automatic online fallback.
 The source KML is unchanged. Its 11-country geometry is simplified for extraction;
 it is not parsed during app startup. The local pack provides 22,366 tiles and
 689,284 GeoNames search records. `manifest.json` records source, size, countries,
-native zoom and search format. Runtime map data plus fonts is 366,834,097 bytes.
+native zoom and search format. The core pack is 366,834,097 bytes; the travel atlas,
+walking/car graphs and their license bring geographic assets/fonts to 368,552,940 bytes.
 Tiles are read from small bundled chunks, with no whole-pack read on startup.
 
 The lightweight style draws major roads, water, borders and place labels.
@@ -97,8 +117,8 @@ controlled by the host app.
 Web runs use local renderer resources and fixed port 52374. The local server must
 remain running. The standalone example needs no sign-in; Odyssey's existing
 account/feed services retain their own connectivity requirements. No location
-permission is requested because GPS and routing are not implemented in this
-lightweight version. The current repository has no iOS target. A hosted web/PWA
+permission is requested because GPS is not implemented. Walking directions cover
+the Intramuros pilot only, as do car directions. The current repository has no iOS target. A hosted web/PWA
 installation strategy for the large asset pack is separate from local use here.
 
 ## Verification
@@ -108,15 +128,17 @@ viewport rendering and label presence, cache bounds, hidden-tab behavior,
 manual/search-result pinning, persistence, write failures and pack recovery.
 The real-data render test writes an ignored preview to `.data/offline_preview.png`.
 
-Validated on this device on 2026-11-30 with Flutter 3.44 / Dart 3.12:
+Validated on this device on 2026-12-01 with Flutter 3.44 / Dart 3.12:
 
 - `flutter analyze --no-pub`: no issues.
-- Root tests: 57 passed; native map package tests: 15 passed; Chrome tests: 3 passed.
+- Root tests: 58 passed; native map package tests: 28 passed;
+  Chrome tests: 4 passed; Python rule/local-input tests: 8 passed.
+  See `MILESTONE_3.md` for current feature checks.
 - The repaired main app release web build passed with
   `--no-web-resources-cdn`.
 - The main app output contains all 3,234 pack files, five packaged map font families and
   local renderer configuration. Shipped pack file sizes match the source assets.
-- Runtime map assets plus fonts measure exactly 366,834,097 bytes.
+- Runtime geographic assets plus fonts measure exactly 368,552,940 bytes.
 
 Chrome checks decode actual tiles from all 11 countries and verify rendered land
 pixels at the regional overview and each country viewport. A damaged gzip tile

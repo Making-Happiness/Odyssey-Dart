@@ -117,7 +117,7 @@ class LineField extends StatefulWidget {
   final TextInputAction textInputAction;
   final Iterable<String>? autofillHints;
 
-  /// Hides the text. Without a [trailing] widget, an eye toggle reveals it.
+  /// Hides the text initially; an eye toggle can reveal it.
   final bool obscure;
 
   /// Sits at the right end of the underline, e.g. "Forgot?".
@@ -139,8 +139,8 @@ class _LineFieldState extends State<LineField> {
   @override
   Widget build(BuildContext context) {
     Widget? suffix = widget.trailing;
-    if (suffix == null && widget.obscure) {
-      suffix = IconButton(
+    if (widget.obscure) {
+      final visibility = IconButton(
         tooltip: _hidden ? 'Show password' : 'Hide password',
         visualDensity: VisualDensity.compact,
         icon: Icon(
@@ -149,6 +149,10 @@ class _LineFieldState extends State<LineField> {
           color: Mist.soft,
         ),
         onPressed: () => setState(() => _hidden = !_hidden),
+      );
+      suffix = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [?suffix, visibility],
       );
     }
 

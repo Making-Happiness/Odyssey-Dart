@@ -34,6 +34,7 @@ class _MapScreenState extends State<MapScreen> {
   int _mode = 0; // 0 stories, 1 plans
   int _index = 0;
   bool _mapReady = false;
+  bool _routing = false;
 
   @override
   void initState() {
@@ -152,6 +153,9 @@ class _MapScreenState extends State<MapScreen> {
               mapController: _map,
               active: widget.active,
               onMapReady: _onMapReady,
+              onDirectionsChanged: (value) {
+                if (mounted) setState(() => _routing = value);
+              },
               theme: Theme.of(context),
               showZoomControls: false,
               controlsTop: top + 76,
@@ -280,49 +284,51 @@ class _MapScreenState extends State<MapScreen> {
                 ],
               ),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: cardBottom,
-              height: 96,
-              child: _count == 0
-                  ? Center(
-                      child: Text(
-                        _mode == 0
-                            ? 'No stories yet.'
-                            : 'No plans with stops yet.',
-                        style: OdysseyType.sans(15, color: AppColors.ink),
+            if (!_routing)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: cardBottom,
+                height: 96,
+                child: _count == 0
+                    ? Center(
+                        child: Text(
+                          _mode == 0
+                              ? 'No stories yet.'
+                              : 'No plans with stops yet.',
+                          style: OdysseyType.sans(15, color: AppColors.ink),
+                        ),
+                      )
+                    : PageView.builder(
+                        controller: _cards,
+                        itemCount: _count,
+                        onPageChanged: _select,
+                        itemBuilder: (context, i) => Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: _mode == 0
+                              ? _MapCard(
+                                  photo: stories[i].cover,
+                                  title: stories[i].title,
+                                  line:
+                                      '${stories[i].place} · '
+                                      '${_store.person(stories[i].authorId).firstName}',
+                                  kind: 'Story',
+                                  onTap: () =>
+                                      openStory(context, stories[i].id),
+                                )
+                              : _MapCard(
+                                  photo: plans[i].cover,
+                                  title: plans[i].title,
+                                  line:
+                                      '${plans[i].days.length} days · '
+                                      '${plans[i].stops.length} stops · '
+                                      '${plans[i].authorId == 'me' ? 'Yours' : _store.person(plans[i].authorId).firstName}',
+                                  kind: 'Plan',
+                                  onTap: () => openPlan(context, plans[i].id),
+                                ),
+                        ),
                       ),
-                    )
-                  : PageView.builder(
-                      controller: _cards,
-                      itemCount: _count,
-                      onPageChanged: _select,
-                      itemBuilder: (context, i) => Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: _mode == 0
-                            ? _MapCard(
-                                photo: stories[i].cover,
-                                title: stories[i].title,
-                                line:
-                                    '${stories[i].place} · '
-                                    '${_store.person(stories[i].authorId).firstName}',
-                                kind: 'Story',
-                                onTap: () => openStory(context, stories[i].id),
-                              )
-                            : _MapCard(
-                                photo: plans[i].cover,
-                                title: plans[i].title,
-                                line:
-                                    '${plans[i].days.length} days · '
-                                    '${plans[i].stops.length} stops · '
-                                    '${plans[i].authorId == 'me' ? 'Yours' : _store.person(plans[i].authorId).firstName}',
-                                kind: 'Plan',
-                                onTap: () => openPlan(context, plans[i].id),
-                              ),
-                      ),
-                    ),
-            ),
+              ),
           ],
         );
       },
