@@ -11,15 +11,20 @@ class SearchFilters extends StatelessWidget {
   final String? country, category;
   final ValueChanged<String> onChanged;
   @override
-  Widget build(BuildContext context) => PopupMenuButton<String>(
-    tooltip: 'Filter search by country or type',
-    onSelected: onChanged,
-    icon: Icon(
-      Icons.tune,
-      color: country != null || category != null
-          ? Theme.of(context).colorScheme.primary
-          : null,
-    ),
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final active = country != null || category != null;
+    return PopupMenuButton<String>(
+      tooltip: 'Filter search by country or type',
+      onSelected: onChanged,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        child: Icon(
+          Icons.filter_list_rounded,
+          size: 20,
+          color: active ? cs.primary : cs.onSurface,
+        ),
+      ),
     itemBuilder: (_) => [
       const PopupMenuItem(value: 'clear', child: Text('Clear search filters')),
       const PopupMenuItem(enabled: false, child: Text('Country')),
@@ -51,6 +56,7 @@ class SearchFilters extends StatelessWidget {
           checked: category == c,
           child: Text(c),
         ),
-    ],
-  );
+      ],
+    );
+  }
 }

@@ -1,3 +1,40 @@
+# Current hybrid update (supersedes historical notes below)
+
+Only Maps/ is edited. See README.md and HYBRID_MAP_UPDATE.md for current online
+configuration, routing proxy deployment, Gallery repositories and public story
+widgets. The original Map navbar integration remains. No root app files were
+changed. Existing host previews automatically use online-first basemaps through
+the existing adapter. Native host GPS permissions, when absent, remain owner work:
+
+Android (inside manifest):
+```xml
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+```
+iOS (inside Info.plist dict):
+```xml
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>Show your location and record a journey when you choose.</string>
+```
+
+Host widgets, once the owner chooses placement:
+```dart
+GetDirectionsButton(storyPoint, label: storyName)
+DistanceChip(storyPoint)
+MapGalleryPage(repository: yourGalleryRepository)
+OdysseyMapScreen(galleryRepository: yourGalleryRepository)
+```
+
+The package reads an existing Supabase session for proxy authentication without
+initializing a backend or importing main-app files. RoutingProvider injection
+supports other token/session sources. Current behavior is local pilot first,
+then road API/cache, then a labelled dashed estimate. A MapTiler key alone does
+not enable road API directions. Save to trip saves a pin only, as requested.
+
+---
+Historical implementation record follows; earlier offline-only statements are
+superseded by the current hybrid update above.
+
 # Applied local-map integration
 
 No manual integration is needed.

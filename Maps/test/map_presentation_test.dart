@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -89,31 +88,12 @@ void main() {
       );
       await untilVisible(tester, find.byType(FlutterMap));
       map.move(const LatLng(14.59, 120.975), 13);
-      await tester.tap(find.text('Explore places'));
-      await screenshot('discovery_preview');
-      final raw = await tester.runAsync(
-        () => File(
-          '${bundle.root}/assets/atlas/tourist_spots.json',
-        ).readAsString(),
-      );
-      final names = (jsonDecode(raw!) as List<Object?>)
-          .cast<Map<String, Object?>>()
-          .map((r) => r['name'])
-          .toSet();
-      final singles = tester
-          .widgetList<Tooltip>(find.byType(Tooltip))
-          .where((t) => names.contains(t.message))
-          .toList();
-      expect(singles, isNotEmpty);
-      await tester.tap(find.byTooltip(singles.first.message!).first);
-      await advanceMap(tester);
-      expect(find.byType(Dialog), findsOneWidget);
-      expect(find.text('Save place'), findsOneWidget);
-      expect(find.textContaining('https://www.geonames.org'), findsNothing);
-      await screenshot('place_card_preview');
-      await tester.tap(find.byTooltip('Close place'));
-      await advanceMap(tester);
+      expect(find.text('Explore places'), findsNothing);
+      await screenshot('hybrid_map_preview');
       await tester.tap(find.text('Directions'));
+      await advanceMap(tester);
+      await tester.ensureVisible(find.text('Offline routing & coverage'));
+      await tester.tap(find.text('Offline routing & coverage'));
       await advanceMap(tester);
       await tester.ensureVisible(find.text('Try sample walk'));
       await tester.tap(find.text('Try sample walk'));

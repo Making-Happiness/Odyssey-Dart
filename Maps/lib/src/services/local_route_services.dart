@@ -13,9 +13,9 @@ class LocalRouteServices {
   LocalWalkingRouter get walking => _walking ??= LocalWalkingRouter(assets);
   LocalDrivingRouter get driving => _driving ??= LocalDrivingRouter(assets);
   RoutingService forMode(TravelMode mode) =>
-      mode == TravelMode.drive ? driving : walking;
+      mode != TravelMode.walk ? driving : walking;
   Future<List<LatLng>> sample(TravelMode mode) async {
-    if (mode == TravelMode.drive) return (await driving.graph()).sample;
+    if (mode != TravelMode.walk) return (await driving.graph()).sample;
     final data = await walking.graph();
     return [
       for (final row in (data['sample'] as List<Object?>).cast<List<Object?>>())

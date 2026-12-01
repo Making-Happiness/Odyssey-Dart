@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
+import 'package:odyssey_map/odyssey_map.dart';
 
 import '../data/app_store.dart';
 import '../theme/odyssey_theme.dart';
@@ -535,6 +536,17 @@ class _Sidebar extends StatelessWidget {
             'Stories',
             false,
             () => openStories(context),
+          ),
+          item(
+            Icons.photo_library_outlined,
+            'Map Gallery',
+            false,
+            () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    MapGalleryPage(journey: JourneyTrailController.shared),
+              ),
+            ),
           ),
           item(Icons.route_outlined, 'Plans', false, () => openPlans(context)),
           item(

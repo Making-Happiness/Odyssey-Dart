@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/offline_assets.dart';
 import '../services/offline_tile_provider.dart';
-import 'offline_tile_layer.dart';
+import 'hybrid_basemap.dart';
 
 /// Basemap adapter for the host's existing route previews and place picker.
 /// Must be used as a child of FlutterMap. No online fallback is provided.
@@ -39,7 +39,7 @@ class _LocalMapTilesState extends State<_LocalMapTiles> {
   Widget build(BuildContext context) => FutureBuilder<OfflineTileProvider>(
     future: _future,
     builder: (context, snapshot) {
-      if (snapshot.hasData) return OfflineTileLayer(source: snapshot.data!);
+      if (snapshot.hasData) return HybridBasemap(source: snapshot.data!,controls:false);
       if (snapshot.hasError) {
         return const Positioned.fill(
           child: Center(child: Text('Local map unavailable.')),

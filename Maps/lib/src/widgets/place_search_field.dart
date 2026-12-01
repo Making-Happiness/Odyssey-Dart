@@ -8,17 +8,17 @@ class PlaceSearchField extends StatelessWidget {
     required this.onClear,
     required this.busy,
     required this.hint,
+    this.embedded = false,
   });
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
   final bool busy;
   final String hint;
+  final bool embedded;
   @override
-  Widget build(BuildContext context) => Material(
-    elevation: 2,
-    borderRadius: BorderRadius.circular(24),
-    child: TextField(
+  Widget build(BuildContext context) {
+    final field = TextField(
       controller: controller,
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
@@ -42,12 +42,20 @@ class PlaceSearchField extends StatelessWidget {
                 onPressed: onClear,
                 icon: const Icon(Icons.close, size: 18),
               ),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
+        border: embedded
+            ? InputBorder.none
+            : OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 12,
         ),
       ),
-    ),
-  );
+    );
+    if (embedded) return field;
+    return Material(
+      elevation: 2,
+      borderRadius: BorderRadius.circular(24),
+      child: field,
+    );
+  }
 }

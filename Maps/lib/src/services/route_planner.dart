@@ -1,13 +1,27 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter/widgets.dart';
 import 'package:latlong2/latlong.dart';
-import '../models/walking_route.dart';
 import 'offline_assets.dart';
 import 'local_route_services.dart';
 import 'route_camera.dart';
+import '../models/sea_region.dart';
+import '../routing/api_routing_provider.dart';
+import '../routing/hybrid_routing_provider.dart';
+import '../routing/routing_provider.dart';
 
 class RoutePlanner extends ChangeNotifier {
-  RoutePlanner(this.assets, this.map);
+  RoutePlanner(this.assets, this.map, {this.provider});
+  final RoutingProvider? provider;
+  HybridRoutingProvider? _hybrid;
+  RoutingProvider get resolver =>
+      provider ??
+      (_hybrid ??= HybridRoutingProvider(local: LocalPilotProvider(services)));
+  bool get onlineRoutingConfigured {
+    final r = resolver;
+    if (r is HybridRoutingProvider) return r.isOnlineConfigured;
+    if (r is ApiRoutingProvider) return r.isConfigured;
+    return true;
+  }
   final OfflineAssets Function() assets;
   final MapController map;
   RouteEndpoint? from, to;
@@ -16,7 +30,7 @@ class RoutePlanner extends ChangeNotifier {
   bool? pickingStart;
   String? error;
   TravelMode mode = TravelMode.walk;
-  bool get isDriving => mode == TravelMode.drive;
+  bool get isDriving => mode != TravelMode.walk;
   int _request = 0;
   LocalRouteServices? _services;
   LocalRouteServices get services => _services ??= LocalRouteServices(assets());
@@ -48,11 +62,7 @@ class RoutePlanner extends ChangeNotifier {
     }
     opened = true;
     pickingStart = null;
-    _invalidate(
-      message: walkingPilotBounds.contains(value.point)
-          ? null
-          : 'This place is outside the installed Intramuros ${isDriving ? 'driving' : 'walking'} pilot. Full-country routing data is not installed.',
-    );
+    _invalidate();
   }
 
   void swap() {
@@ -116,13 +126,21 @@ class RoutePlanner extends ChangeNotifier {
 
   Future<void> calculate() async {
     if (from == null || to == null || _disposed) return;
+    if (!odysseySeaBounds.contains(from!.point) ||
+        !odysseySeaBounds.contains(to!.point)) {
+      error = 'Choose locations within Southeast Asia.';
+      notifyListeners();
+      return;
+    }
     final ticket = ++_request;
     busy = true;
     result = null;
     error = null;
     notifyListeners();
     try {
-      final next = await services.forMode(mode).route(from!, to!);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      if (_disposed || ticket != _request) return;
+      final next = await resolver.route(from!.point, to!.point, mode);
       if (_disposed || ticket != _request) return;
       result = next;
       map.fitCamera(
@@ -136,7 +154,7 @@ class RoutePlanner extends ChangeNotifier {
       if (!_disposed && ticket == _request) error = failure.message;
     } on Object {
       if (!_disposed && ticket == _request) {
-        error = 'The local routing data could not be read. Try again.';
+        error = 'Directions could not be calculated. Try again.';
       }
     } finally {
       if (!_disposed && ticket == _request) {

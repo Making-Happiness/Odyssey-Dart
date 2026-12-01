@@ -3,8 +3,7 @@ import '../services/route_planner.dart';
 import '../services/offline_map_data.dart';
 import 'directions_panel.dart';
 
-double _top(BuildContext context, double controlsTop) =>
-    controlsTop + (MediaQuery.sizeOf(context).width < 650 ? 180 : 120);
+double _top(BuildContext context, double controlsTop) => controlsTop + 114;
 
 List<Widget> routeOverlays(
   BuildContext context,

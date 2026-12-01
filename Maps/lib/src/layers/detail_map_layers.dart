@@ -62,9 +62,9 @@ List<Map<String, Object?>> detailTransportLayers(
     'minzoom': 7,
     'filter': ['==', 'kind', 'ferry'],
     'paint': {
-      'line-color': dark ? '#7fb4c8' : '#5c91a4',
-      'line-width': 1,
-      'line-dasharray': [2, 3],
+      'line-color': dark ? '#7fb4c8' : '#4a8599',
+      'line-width': 1.3,
+      'line-dasharray': [3, 3],
     },
   },
   {

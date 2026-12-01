@@ -1,145 +1,99 @@
-# Odyssey local map
+# Odyssey hybrid Southeast Asia maps
 
-Offline Southeast Asia vector basemap, place search and device-local pins.
-Requires Flutter 3.44 / Dart 3.12 or newer. Integrated into the existing Map
-navbar page, route previews and place picker. No MapTiler key is required.
+All current code changes are inside Maps/. The 11-country KML, local vector pack,
+offline search, saved pins and coordinate picking remain. Previous MILESTONE_*.md
+files describe historical offline-only versions; HYBRID_MAP_UPDATE.md is current.
 
-Use **Explore places** on the Map page to enable the local travel catalog, select
-a category, zoom into clusters and open source details or save a pin. The atlas
-adds 755 KB; combined geographic assets are about 369 MB. See
-[MILESTONE_1.md](MILESTONE_1.md) for coverage, styling changes and the isolated
-keyless routing experiment. The current local walking pilot and redesigned UI
-are described in [MILESTONE_2.md](MILESTONE_2.md). Use **Directions → Try sample
-walk** on the Map page. Routing coverage is Intramuros only; full navigation is
-not implemented. The **Drive** selector now uses a separate local car-road graph,
-with one-way streets and forbidden turns, within the same Intramuros pilot area.
-Use **Directions → Drive → Try sample drive**. See [MILESTONE_3.md](MILESTONE_3.md).
-Full-country driving packs are not installed; the country basemap is not a
-driving graph. [LOCAL_DATA_POLICY.md](LOCAL_DATA_POLICY.md) prohibits external
-map/routing API calls, including automatic builder fallbacks.
+MapTiler Default (streets-v2) and Satellite (satellite-v2) are primary. Tile/key
+errors switch to the downloaded local basemap. Camera position survives style
+changes. Local tiles are requested only for visible areas; the pack is about
+369 MB. The local pack has no satellite images. Search merges country-restricted
+MapTiler geocoding with the local name index and deduplicates nearby names.
+Landmark discovery bubbles and their Explore control are no longer rendered.
 
-Browser tile loading inflates embedded gzip streams before the web renderer
-receives them. Native platforms keep off-thread inflation. A corrupt tile raises
-the map's error/Retry state; the pack badge describes installed coverage only.
-
-## Run Odyssey
-
-From the Odyssey project directory in PowerShell:
+## Run
 
 ```powershell
 .\Maps\tool\run_odyssey.ps1
-```
-
-The launcher uses release mode, local Flutter renderer resources, the project's
-package cache and localhost port 52374. Add `-Debug` for hot reload or
-`-Device edge` / `-Device windows`. It runs dependency setup only when the
-package configuration is missing; first-time dependency setup needs internet.
-
-Standalone map, with no account or Supabase dependency:
-
-```powershell
 .\Maps\tool\run_odyssey.ps1 -Example
+.\Maps\tool\run_odyssey.ps1 -RoutingProxyUrl "https://YOUR-PROJECT.supabase.co/functions/v1/route"
 ```
 
-Stop a previous run before reusing the same port. Keep the same browser and port
-to retain the same browser storage for pins. The local server must remain running
-for the browser app; no external map service is used. Hosted web deployments must
-serve/install the full asset pack separately; this change does not add a PWA
-offline installer. Account/feed features elsewhere in Odyssey still use Supabase.
+The launcher refreshes package configuration if the new location dependency is
+missing. Normal hosted web GPS requires HTTPS; localhost is suitable for testing.
+Keep the local web server running. Account/login configuration is not changed.
 
-## Included pack
+## Configuration
 
-- 366,834,097 bytes (about 367 MB / 350 MiB), including map data, search and fonts.
-- 22,366 vector tiles, native zoom 0–11; displayed up to zoom 16 by overzooming.
-- 689,284 searchable records in 3,134 name-prefix shards.
-- All 11 countries: Brunei, Cambodia, Indonesia, Laos, Malaysia, Myanmar,
-  Philippines, Singapore, Thailand, Timor-Leste and Vietnam.
-- Country geometry derived from the supplied KML; the original KML is preserved.
-- Protomaps/OpenStreetMap snapshot `20261129`, schema 4.15.2; GeoNames country
-  extracts collected for this pack. The data is a snapshot, not a live service.
-- Coastlines, water, borders, available roads/paths, railway/ferry links, green
-  spaces and settlement labels. Individual building detail, hillshading,
-  satellite imagery and 3D terrain are not displayed.
+Maps/lib/config/map_config.dart is the single client config source.
 
-Search coverage is independent of map detail: settlements and selected natural/
-cultural features are searchable even when their names are not drawn. It is not
-a complete business or street-address directory. Search supports normalized names
-and aliases; at least two characters are required. Tap a result to name/save a
-pin, or tap anywhere in the permitted map region to pin coordinates manually.
-The bookmark button opens saved pins, with rename and remove actions.
+- MAPTILER_KEY: defaults to the supplied MapTiler key; can be overridden.
+- ROUTING_PROXY_URL: preferred full Edge Function URL; no default.
+- ROUTING_BASE_URL: direct-mode base URL, currently https://api.heigit.org; no default.
+- ROUTING_API_KEY: separate OpenRouteService key in direct mode; no default.
+- MAP_NETWORK_ENABLED=false: deterministic offline verification only; default true.
 
-Pins are stored on the device using SharedPreferences. Browser site-data clearing
-removes them. They are not uploaded or synchronized with a cloud account.
+For proxy mode, do not compile ROUTING_API_KEY into the client. The default
+provider reads the host's existing Supabase SDK session for its Bearer token.
+Standalone hosts can inject ApiRoutingProvider(token: ...). No Supabase project
+is initialized by this package. See supabase_functions/route/README.md.
 
-## Loading and memory
+MapTiler credentials do not authorize OpenRouteService directions. Without proxy
+configuration or a routing key, the app still draws local pilot road routes and
+clearly labelled straight-line estimates elsewhere, with no invented ETA.
 
-Opening Map reads its small manifest and tile index, not the entire archive.
-Only visible tiles are requested. Tile bytes are in roughly 2 MB asset chunks;
-the provider retains at most eight chunks. Decoded vector data is capped at
-32 MiB per source; raster memory is sized for the viewport with 25% headroom and
-capped between 32–192 MiB. Two search shards are cached, and concurrent search
-requests are serialized with stale work skipped. Aliases are normalized at build
-time; only the best 20 matches are materialized. Hidden Map tabs release chunk
-and search caches and stop tile work while retaining camera position.
+## Public integration
 
-The 500 MB target applies to shipped map assets and fonts. `.tools`, `.data`,
-Flutter build outputs and source downloads are build-only caches and can make
-the development folder larger. They are not shipped as map assets.
+Import package:odyssey_map/odyssey_map.dart. Existing OdysseyMapScreen embedding
+continues to work. New APIs: GetDirectionsButton(destination, label: ...),
+DistanceChip(destination), MapGalleryPage(repository: ..., privacy: ...),
+GalleryPhotoRepository / MockGalleryPhotoRepository, GalleryPhoto,
+LocationPrivacy, JourneyTrailController, RoutingProvider, ApiRoutingProvider,
+HybridRoutingProvider, StraightLineProvider and RouteResult.
 
-## Rebuild / verify
+Gallery data/Supabase wiring is supplied by the host through galleryRepository.
+The default mock gallery is empty. The map never loads full images as markers.
+Approximate locations are rounded to a roughly 1 km grid before clustering and
+rendering; exact coordinates are not used for cluster positions in that mode.
+Photo-hosting owners must also remove GPS EXIF from public image files.
 
-The build tools are under `tool/`; build-only Python packages and the official
-PMTiles CLI are installed under the ignored `.tools/` directory. Source downloads
-are cached under `.data/`. With those tools installed:
+Journey recording is opt-in, foreground only and local to this browser/device.
+Start trail replaces the previous single trail. Stop persists it. Photo links
+store IDs and nearest track-point indices, not images. No track is uploaded.
+
+## Directions
+
+Inside the Intramuros pilot: local graph first. Otherwise: cached/API road route,
+then dashed straight-line estimate. Car and Walk have separate profiles;
+Motorcycle approx. uses car routing and may not reflect motorcycle restrictions.
+A straight line is never represented as a road route, and has no travel-time ETA.
+Save to trip creates a saved destination pin, not an app trip record.
+
+Cache: LRU plus device persistence, 7-day TTL, rounded endpoints and mode.
+Protection: 300 ms UI debounce, identical request deduplication, 30 requests/min,
+and a one-minute client cooldown after 403/429. Proxy has authenticated per-user
+quota enforcement using the included SQL. Cached fallbacks are not persisted.
+
+## Verify from Maps/
 
 ```powershell
-python Maps/tool/build_offline_pack.py --zoom 11
-$env:PUB_CACHE = "$PWD\.pub-cache"
 flutter analyze --no-pub
-Push-Location Maps
-flutter test --no-pub
-Pop-Location
-flutter build web --no-pub --no-wasm-dry-run --no-web-resources-cdn
+flutter test --no-pub --dart-define=MAP_NETWORK_ENABLED=false
 ```
 
-The builder enforces a 500,000,000-byte runtime-data budget including fonts.
-See `assets/offline/CREDITS.txt` and `vendor/ODYSSEY_CHANGES.md` for sources,
-licenses and the limited renderer modifications. Local walking and car routing
-are limited to the Intramuros pilot; GPS location and full navigation are not implemented.
-Builders require existing local source snapshots and never download replacements;
-see `LOCAL_DATA_POLICY.md`.
-
-## Chrome regression tests
-
-From the project root, keep the local public-asset server running in one terminal:
+Chrome verification needs the public local asset server. From the project root:
 
 ```powershell
 python Maps/tool/serve_test_assets.py
 ```
 
-Run the browser tests in another terminal:
+Then, from Maps/:
 
 ```powershell
-$env:PUB_CACHE = "$PWD\.pub-cache"
-Push-Location Maps
-flutter test --no-pub --platform chrome --reporter expanded test/browser_tile_test.dart test/browser_error_test.dart test/browser_directions_test.dart
-Pop-Location
+flutter test --no-pub --platform chrome --dart-define=MAP_NETWORK_ENABLED=false test/browser_tile_test.dart test/browser_error_test.dart test/browser_directions_test.dart test/hybrid_routing_test.dart test/gallery_story_test.dart
 ```
 
-These tests decode real tiles for all 11 countries, check actual land pixels at
-the SEA overview and each country viewport, exercise damaged-gzip Retry, and
-calculate the real local walking/car samples with coverage-error handling.
-They fetch only bundled public assets from localhost, not a map API.
-
-On this device Flutter's test server returns 404 for its CanvasKit files, stalling
-at suite loading. After the headless test browser opens, run this helper from the
-project root in a third terminal if that issue occurs:
-
-```powershell
-.\Maps\tool\enable_test_renderer.ps1
-```
-
-The helper supplies renderer files from the existing `build/web/canvaskit` output
-to that test browser for up to three minutes. Build web first if those files are
-absent. It changes no SDK/system files. Normal app runs already serve renderer
-files locally through `run_odyssey.ps1` and do not need the helper.
+This device's Flutter test server may return 404 for CanvasKit; the existing
+Maps/tool/enable_test_renderer.ps1 helper supplies only local renderer files.
+The example can be built from Maps/example with flutter build web --no-pub
+--no-wasm-dry-run --no-web-resources-cdn. No root app files need editing here.

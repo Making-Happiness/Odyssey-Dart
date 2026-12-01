@@ -1,7 +1,7 @@
 import 'package:latlong2/latlong.dart';
 import 'package:flutter_map/flutter_map.dart';
 
-enum TravelMode { walk, drive }
+enum TravelMode { walk, drive, motorcycle }
 
 class RouteEndpoint {
   const RouteEndpoint(this.name, this.point);
@@ -18,12 +18,20 @@ class WalkingRoute {
     this.startOffset,
     this.endOffset, {
     this.mode = TravelMode.walk,
+    this.isStraightLine = false,
+    this.notice,
+    this.source = 'local',
   });
   final List<LatLng> points;
   final double metres, seconds, startOffset, endOffset;
   final List<(String, double)> segments;
   final TravelMode mode;
+  final bool isStraightLine;
+  final String? notice;
+  final String source;
 }
+
+typedef RouteResult = WalkingRoute;
 
 class RoutingFailure implements Exception {
   const RoutingFailure(this.message);

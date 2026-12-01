@@ -7,9 +7,9 @@ List<String> offlineFontFamilies(bool packaged) => [
 ];
 
 vt.Theme offlineVectorTheme({required bool dark, required bool packaged}) {
-  final land = dark ? '#20251d' : '#f2f7ec';
-  final water = dark ? '#14242b' : '#c7dfe3';
-  final ink = dark ? '#dce7d6' : '#3a4734';
+  final land = dark ? '#151712' : '#f2f7ec';
+  final water = dark ? '#0b181e' : '#c7dfe3';
+  final ink = dark ? '#f2f7ec' : '#0e0f0c';
   Map<String, Object?> fill(String id, String layer, String color) => {
     'id': id,
     'type': 'fill',
@@ -28,7 +28,7 @@ vt.Theme offlineVectorTheme({required bool dark, required bool packaged}) {
         'paint': {'background-color': water},
       },
       fill('land', 'earth', land),
-      fill('parks', 'landcover', dark ? '#263323' : '#e0ead3'),
+      fill('parks', 'landcover', dark ? '#1e281c' : '#e6f2d8'),
       ...detailAreaLayers(dark),
       fill('water', 'water', water),
       {
@@ -45,8 +45,8 @@ vt.Theme offlineVectorTheme({required bool dark, required bool packaged}) {
         'source': 'local',
         'source-layer': 'boundaries',
         'paint': {
-          'line-color': dark ? '#77816e' : '#89977d',
-          'line-width': 0.8,
+          'line-color': dark ? '#4e5647' : '#89977d',
+          'line-width': 0.9,
           'line-dasharray': [3, 2],
         },
       },
@@ -57,7 +57,7 @@ vt.Theme offlineVectorTheme({required bool dark, required bool packaged}) {
         'source-layer': 'roads',
         'filter': ['in', 'kind', 'highway', 'major_road'],
         'paint': {
-          'line-color': dark ? '#a8b886' : '#d3b778',
+          'line-color': dark ? '#8ea652' : '#d3b778',
           'line-width': [
             'interpolate',
             ['linear'],

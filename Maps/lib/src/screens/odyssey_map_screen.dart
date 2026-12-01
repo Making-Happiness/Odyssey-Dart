@@ -4,12 +4,15 @@ import 'package:latlong2/latlong.dart';
 import '../layers/offline_map_theme.dart';
 import '../models/map_pin.dart';
 import '../models/sea_region.dart';
+import '../services/map_drawing.dart';
 import '../services/offline_map_data.dart';
 import '../services/pin_repository.dart';
 import '../services/sea_camera_constraint.dart';
 import '../widgets/map_pin_actions.dart';
 import '../widgets/offline_map_surface.dart';
 import '../services/route_planner.dart';
+import '../routing/routing_provider.dart';
+import '../gallery/gallery_photo.dart';
 
 /// Local SEA basemap, offline place search and device-local saved pins.
 class OdysseyMapScreen extends StatefulWidget {
@@ -26,7 +29,14 @@ class OdysseyMapScreen extends StatefulWidget {
     this.assetBundle,
     this.pinRepository,
     this.onDirectionsChanged,
+    this.initialDestination,
+    this.initialOrigin,
+    this.routingProvider,
+    this.galleryRepository,
   });
+  final RouteEndpoint? initialDestination, initialOrigin;
+  final RoutingProvider? routingProvider;
+  final GalleryPhotoRepository? galleryRepository;
   final bool active;
   final ThemeData? theme;
   final MapController? mapController;
@@ -57,13 +67,25 @@ class _OdysseyMapScreenState extends State<OdysseyMapScreen> {
     },
   );
   MapPin? _candidate;
-  late final _planner=RoutePlanner(()=>_data.assets!,_controller);
-  bool _directionsOpened=false;
+  late final _planner = RoutePlanner(
+    () => _data.assets!,
+    _controller,
+    provider: widget.routingProvider,
+  );
+  final _drawing = MapDrawingController();
+  bool _directionsOpened = false;
+  bool _toolsOpen = false;
+  bool _satellite = false;
   void _routingChanged() {
-    if(_directionsOpened==_planner.opened) return;
-    _directionsOpened=_planner.opened;
+    if (_directionsOpened == _planner.opened) return;
+    _directionsOpened = _planner.opened;
+    if (_directionsOpened) {
+      if (_drawing.drawing) _drawing.toggleDrawing();
+      if (_toolsOpen && mounted) setState(() => _toolsOpen = false);
+    }
     widget.onDirectionsChanged?.call(_directionsOpened);
   }
+
   var _center = const LatLng(9, 116.5);
   double _zoom = 4.5;
 
@@ -72,6 +94,12 @@ class _OdysseyMapScreenState extends State<OdysseyMapScreen> {
     super.initState();
     _planner.addListener(_routingChanged);
     _data.addListener(_changed);
+    if (widget.initialDestination != null) {
+      _planner.setEndpoint(false, widget.initialDestination!);
+    }
+    if (widget.initialOrigin != null) {
+      _planner.setEndpoint(true, widget.initialOrigin!);
+    }
     if (widget.active) _data.load();
   }
 
@@ -96,6 +124,7 @@ class _OdysseyMapScreenState extends State<OdysseyMapScreen> {
     _data.dispose();
     _planner.removeListener(_routingChanged);
     _planner.dispose();
+    _drawing.dispose();
     if (widget.mapController == null) _controller.dispose();
     super.dispose();
   }
@@ -128,10 +157,30 @@ class _OdysseyMapScreenState extends State<OdysseyMapScreen> {
     return OfflineMapSurface(
       controller: _controller,
       planner: _planner,
+      drawing: _drawing,
+      toolsOpen: _toolsOpen,
+      satellite: _satellite,
+      onSetSatellite: (v) => setState(() => _satellite = v),
+      onToggleTools: () {
+        if (!_toolsOpen) {
+          if (_planner.opened) _planner.close();
+          if (_drawing.drawing) _drawing.toggleDrawing();
+        }
+        setState(() => _toolsOpen = !_toolsOpen);
+      },
+      onToggleDrawing: () {
+        if (!_drawing.drawing) {
+          if (_planner.opened) _planner.close();
+          if (_toolsOpen) setState(() => _toolsOpen = false);
+        }
+        if (_planner.pickingStart != null) _planner.cancelPick();
+        _drawing.toggleDrawing();
+      },
       data: _data,
       actions: _actions,
       layers: widget.layers,
       candidate: _candidate,
+      galleryRepository: widget.galleryRepository,
       showZoomControls: widget.showZoomControls,
       controlsTop: widget.controlsTop,
       attributionBottom: widget.attributionBottom,
@@ -144,7 +193,13 @@ class _OdysseyMapScreenState extends State<OdysseyMapScreen> {
         interactionOptions: const InteractionOptions(
           flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
         ),
-        onMapReady: widget.onMapReady,
+        onMapReady: () {
+          widget.onMapReady?.call();
+          if (widget.initialDestination != null &&
+              widget.initialOrigin != null) {
+            _planner.calculate();
+          }
+        },
         onMapEvent: (event) {
           if (event is MapEventNonRotatedSizeChange) {
             final camera = _controller.camera;
@@ -156,7 +211,9 @@ class _OdysseyMapScreenState extends State<OdysseyMapScreen> {
           _zoom = camera.zoom;
         },
         onTap: (_, point) {
-          if(_planner.consumeTap(point)) return;
+          if (_drawing.consumeTap(point)) return;
+          if (_drawing.panMode) return;
+          if (_planner.consumeTap(point)) return;
           if (odysseySeaBounds.contains(point)) {
             FocusScope.of(context).unfocus();
             _actions.edit(context, point);

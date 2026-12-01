@@ -79,36 +79,25 @@ void main() {
     },
   );
 
-  testWidgets(
-    'explore places loads on request and opens sourced details with pin saving',
-    (tester) async {
-      final bundle = AtlasFixture();
-      final pins = MemoryPins();
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: OdysseyMapScreen(assetBundle: bundle, pinRepository: pins),
+  testWidgets('map excludes landmark discovery while retaining Directions', (
+    tester,
+  ) async {
+    final bundle = AtlasFixture();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: OdysseyMapScreen(
+            assetBundle: bundle,
+            pinRepository: MemoryPins(),
           ),
         ),
-      );
-      await untilVisible(tester, find.byType(FlutterMap));
-      expect(bundle.reads.any((p) => p.contains('tourist_spots')), isFalse);
-      await tester.tap(find.text('Explore places'));
-      await untilVisible(tester, find.byTooltip('Test museum'));
-      await tester.tap(find.byTooltip('Test museum'));
-      await advanceMap(tester);
-      await untilVisible(tester, find.text('Save place'));
-      await tester.tap(find.text('Details'));
-      await advanceMap(tester);
-      expect(find.text('https://www.geonames.org/1/'), findsOneWidget);
-      await tester.ensureVisible(find.text('Save place'));
-      await tester.tap(find.text('Save place').hitTestable());
-      await advanceMap(tester);
-      await untilVisible(tester, find.text('Save pin').hitTestable());
-      await tester.tap(find.text('Save pin').hitTestable());
-      await advanceMap(tester);
-      expect(pins.pins.single.name, 'Test museum');
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+      ),
+    );
+    await untilVisible(tester, find.byType(FlutterMap));
+    expect(find.text('Explore places'), findsNothing);
+    expect(find.byTooltip('Test museum'), findsNothing);
+    expect(find.text('Directions'), findsOneWidget);
+    expect(bundle.reads.any((p) => p.contains('tourist_spots')), isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

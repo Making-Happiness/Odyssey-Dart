@@ -40,6 +40,7 @@ class OfflineMapData extends ChangeNotifier {
       }
       assets = nextAssets;
       source = provider;
+      places?.dispose();
       places = OfflinePlaceIndex(nextAssets);
       try {
         _pins = await pinRepository.load();
@@ -97,6 +98,7 @@ class OfflineMapData extends ChangeNotifier {
     _disposed = true;
     source?.dispose();
     places?.release();
+    places?.dispose();
     super.dispose();
   }
 }

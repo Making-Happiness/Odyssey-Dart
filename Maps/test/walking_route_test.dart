@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:odyssey_map/odyssey_map.dart';
-import 'package:odyssey_map/src/models/walking_route.dart';
 import 'package:odyssey_map/src/services/local_walking_router.dart';
 import 'package:odyssey_map/src/services/offline_assets.dart';
 import 'package:odyssey_map/src/services/offline_place_index.dart';
@@ -146,6 +145,10 @@ void main() {
     );
     await untilVisible(tester, find.text('Directions'));
     await tester.tap(find.text('Directions'));
+    await advanceMap(tester);
+    await untilVisible(tester, find.text('Offline routing & coverage'));
+    await tester.ensureVisible(find.text('Offline routing & coverage'));
+    await tester.tap(find.text('Offline routing & coverage'));
     await advanceMap(tester);
     await untilVisible(tester, find.text('Try sample walk'));
     await tester.ensureVisible(find.text('Try sample walk'));

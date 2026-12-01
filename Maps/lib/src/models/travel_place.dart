@@ -1,3 +1,4 @@
+import '../../config/map_config.dart';
 import 'package:latlong2/latlong.dart';
 import 'offline_place.dart';
 
@@ -16,7 +17,7 @@ class TravelPlace {
       category = json['category'] as String;
   final OfflinePlace place;
   final String category;
-  String get sourceUrl => 'https://www.geonames.org/${place.id}/';
+  String get sourceUrl => '${MapConfig.geoNamesBase}/${place.id}/';
   String get typeLabel => switch (place.kind) {
     'AIRP' => 'Airport',
     'RSTN' => 'Railway station',

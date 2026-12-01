@@ -3,11 +3,13 @@ import '../models/offline_place.dart';
 import 'offline_assets.dart';
 import 'search_normalization.dart';
 import 'travel_search.dart';
+import 'hybrid_geocoder.dart';
 
 class OfflinePlaceIndex {
   OfflinePlaceIndex(this.assets);
   final OfflineAssets assets;
   late final _travel = TravelSearch(assets);
+  final _geocoder = HybridGeocoder();
   final _shards = <String, List<List<Object?>>>{};
   final _pending = <String, Future<List<List<Object?>>>>{};
   Future<void> _queue = Future.value();
@@ -39,7 +41,16 @@ class OfflinePlaceIndex {
       ));
     });
     _queue = operation.then<void>((_) {}, onError: (Object _, StackTrace _) {});
-    return operation;
+    return operation.then((local) async {
+      if (ticket != _ticket) return <OfflinePlace>[];
+      final merged = await _geocoder.search(
+        text,
+        local,
+        country: country,
+        category: category,
+      );
+      return ticket == _ticket ? merged : <OfflinePlace>[];
+    });
   }
 
   Future<List<List<Object?>>> _read(String name) {
@@ -68,6 +79,11 @@ class OfflinePlaceIndex {
 
   void cancel() {
     _ticket++;
+  }
+
+  void dispose() {
+    release();
+    _geocoder.close();
   }
 
   void release() {
